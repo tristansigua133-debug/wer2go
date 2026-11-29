@@ -15,6 +15,7 @@ const dbFile = path.join(dataDir, 'fares.json');
 const mapboxConfigFile = path.join(dataDir, 'mapbox.json');
 const velaPoiFile = path.join(dataDir, 'philippines-poi.db');
 const port = Number(process.env.PORT || 3000);
+const capacitorOrigins = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost']);
 const adminToken = process.env.ADMIN_TOKEN || '';
 const adminUsername = process.env.ADMIN_USERNAME || 'wer2go';
 const adminPassword = process.env.ADMIN_PASSWORD || randomBytes(24).toString('base64url');
@@ -79,8 +80,18 @@ for(const terminal of network.terminals||[]){
 for(const route of network.routes||[])if('destinationPolicy'in route){delete route.destinationPolicy;networkWasMigrated=true}
 if(networkWasMigrated){const used=new Set((network.routes||[]).flatMap(route=>route.terminalIds||[]));network.terminals=network.terminals.filter(terminal=>used.has(terminal.id)||terminal.verificationStatus==='verified');await saveNetwork()}
 function json(res, status, body) {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': 'same-origin' });
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(body));
+}
+function applyApiCors(req, res) {
+  const origin = req.headers.origin;
+  if (!capacitorOrigins.has(origin)) return false;
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'Content-Type');
+  res.setHeader('access-control-max-age', '86400');
+  res.setHeader('vary', 'Origin');
+  return true;
 }
 function validLastTripTime(value) {
   return typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -245,6 +256,13 @@ function statusFor(record) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const isApiRequest = url.pathname.startsWith('/api/');
+    const corsAllowed = isApiRequest && applyApiCors(req, res);
+    if (isApiRequest && req.method === 'OPTIONS') {
+      res.writeHead(corsAllowed ? 204 : 403);
+      res.end();
+      return;
+    }
     if (req.method === 'GET' && url.pathname === '/') {
       const html = await fs.readFile(path.join(root, 'public/index.html'));
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); return;

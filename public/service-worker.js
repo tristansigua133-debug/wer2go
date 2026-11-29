@@ -1,6 +1,6 @@
-const CACHE_NAME='wer2go-shell-v11';
+const CACHE_NAME='wer2go-shell-v12';
 const DATA_CACHE_NAME='wer2go-data-v1';
-const APP_SHELL=['/','/public/commute.css?v=guided-map-1','/public/fare.css?v=2','/public/commute.js?v=offline-pampanga-tiles-1','/public/offline/offline-package.json','/public/offline/network-planner.js','/public/offline/fare-engine.js','/public/vendor/leaflet/leaflet.css','/public/vendor/leaflet/leaflet.js','/public/vendor/pmtiles.js','/public/vendor/protomaps-leaflet.js','/public/manifest.webmanifest','/public/assets/wer2go-icon.svg'];
+const APP_SHELL=['/','/public/commute.css?v=guided-map-1','/public/fare.css?v=2','/public/commute.js?v=render-api-sync-1','/public/offline/offline-package.json','/public/offline/network-planner.js','/public/offline/fare-engine.js','/public/vendor/leaflet/leaflet.css','/public/vendor/leaflet/leaflet.js','/public/vendor/pmtiles.js','/public/vendor/protomaps-leaflet.js','/public/manifest.webmanifest','/public/assets/wer2go-icon.svg'];
 
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('wer2go-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

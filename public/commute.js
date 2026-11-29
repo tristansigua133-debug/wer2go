@@ -7,11 +7,13 @@ const routeResultsPanel=document.querySelector('#routeResultsPanel');
 const places={origin:null,destination:null,stops:[]};
 const OFFLINE_NETWORK_KEY='wer2go-offline-network-v1';
 const OFFLINE_FARES_KEY='wer2go-offline-fares-v1';
+const RENDER_API_ORIGIN='https://wer2go.onrender.com';
+const apiUrl=path=>`${window.Capacitor?.isNativePlatform?.()?RENDER_API_ORIGIN:''}${path}`;
 const localPlannerPromise=import('/public/offline/network-planner.js').then(module=>module.searchJourneys).catch(()=>null);
 let offlinePackageReady=false;
 function updateOfflineStatus(){const indicator=document.querySelector('.online-dot');if(!indicator)return;indicator.classList.toggle('offline',!navigator.onLine);indicator.title=!navigator.onLine?(offlinePackageReady?'Offline · saved routes ready':'Offline · route package not downloaded'):offlinePackageReady?'Online · offline routes saved':'Online · preparing offline routes';indicator.setAttribute('aria-label',indicator.title)}
 async function loadOfflinePackage(){
-  const [networkResult,faresResult]=await Promise.allSettled([fetch('/api/network'),fetch('/api/fares')]);
+  const [networkResult,faresResult]=await Promise.allSettled([fetch(apiUrl('/api/network')),fetch(apiUrl('/api/fares'))]);
   let network=null,fares=null;
   if(networkResult.status==='fulfilled'&&networkResult.value.ok)try{network=await networkResult.value.json()}catch{}
   if(faresResult.status==='fulfilled'&&faresResult.value.ok)try{fares=await faresResult.value.json()}catch{}
@@ -29,7 +31,7 @@ enableOfflineApp();
 let originMarker=null;let destinationMarker=null;let stopMarkers=[];let currentMarker=null;let selectedMode='all';let selectedPassenger='regular';let selectedRoutePreference='recommended';
 let pickerSearchSessionToken=crypto.randomUUID();let lastAutoRouteAt=0;
 let cachedCurrentLocation=null;let currentLocationPromise=null;
-const mapboxConfigPromise=fetch('/api/mapbox/config').then(async response=>response.ok?response.json():null).catch(()=>null).then(async config=>{
+const mapboxConfigPromise=fetch(apiUrl('/api/mapbox/config')).then(async response=>response.ok?response.json():null).catch(()=>null).then(async config=>{
   if(config?.token?.startsWith('pk.'))return config;
   if(!window.Capacitor?.isNativePlatform?.())return null;
   const response=await fetch('/public/offline/offline-package.json');if(!response.ok)return null;
@@ -70,6 +72,8 @@ async function loadTerminals(){
   }catch(error){toast(`Could not load terminals: ${error.message}`)}
 }
 loadTerminals();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)loadTerminals()});
+window.addEventListener('online',loadTerminals);
 async function addMapTiles(targetMap){
   const mapContainer=targetMap.getContainer();
   let offlineBaseLayer=null,offlineMapLoading=null;
@@ -263,7 +267,7 @@ async function requestPlaceApi(endpoint,params,signal){
     }
     throw new Error('This place action is not supported in the APK.');
   }
-  const search=new URLSearchParams(params);return requestPlaceJson(`/api/places/${endpoint}?${search}`,signal);
+  const search=new URLSearchParams(params);return requestPlaceJson(apiUrl(`/api/places/${endpoint}?${search}`),signal);
 }
 async function fetchPlaceSuggestions(query,signal,center,sessionToken,locality){
   return requestPlaceApi('suggest',{q:query,lat:center[0],lon:center[1],locality:locality||'',session_token:sessionToken},signal);
@@ -360,7 +364,7 @@ async function autoRouteConnectors(origin,destination,network,vehicleMode){
   if(!window.isSecureContext){toast('GPS tracking requires HTTPS or localhost.');return}
   container.innerHTML='<strong>GPS fare tracking</strong><span class="gps-distance">Waiting for a clear GPS fix…</span><button type="button" class="gps-stop">Stop and calculate fare</button>';
   const distance=container.querySelector('.gps-distance');let previous=null,totalKm=0,watchId=null;
-  const stop=async()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);container.querySelector('.gps-stop').disabled=true;if(totalKm<0.02){distance.textContent='Trip distance is too short to calculate.';return}distance.textContent=`Checking fare for ${totalKm.toFixed(2)} km…`;try{const response=await fetch('/api/fares/calculate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vehicleCategory:'tricycle',geographicArea:ride.geographicArea,routeId:ride.routeId,fromStopId:ride.from,toStopId:ride.to,routeDistanceKm:Number(totalKm.toFixed(3)),passengerCategory:selectedPassenger})});const fare=await response.json();if(!response.ok)throw new Error(fare.error||'Fare calculation failed.');distance.textContent=fare.status==='available'?`${totalKm.toFixed(2)} km · ₱${fare.amount.toFixed(2)} (${fare.sourceStatus})`:`${totalKm.toFixed(2)} km tracked · ${fare.message||'No locally verified LGU fare schedule is available.'}`}catch(error){distance.textContent=`${totalKm.toFixed(2)} km tracked · ${error.message}`}};
+  const stop=async()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);container.querySelector('.gps-stop').disabled=true;if(totalKm<0.02){distance.textContent='Trip distance is too short to calculate.';return}distance.textContent=`Checking fare for ${totalKm.toFixed(2)} km…`;try{const response=await fetch(apiUrl('/api/fares/calculate'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vehicleCategory:'tricycle',geographicArea:ride.geographicArea,routeId:ride.routeId,fromStopId:ride.from,toStopId:ride.to,routeDistanceKm:Number(totalKm.toFixed(3)),passengerCategory:selectedPassenger})});const fare=await response.json();if(!response.ok)throw new Error(fare.error||'Fare calculation failed.');distance.textContent=fare.status==='available'?`${totalKm.toFixed(2)} km · ₱${fare.amount.toFixed(2)} (${fare.sourceStatus})`:`${totalKm.toFixed(2)} km tracked · ${fare.message||'No locally verified LGU fare schedule is available.'}`}catch(error){distance.textContent=`${totalKm.toFixed(2)} km tracked · ${error.message}`}};
   container.querySelector('.gps-stop').onclick=stop;
   watchId=navigator.geolocation.watchPosition(position=>{const point={lat:position.coords.latitude,lon:position.coords.longitude,accuracy:position.coords.accuracy,time:position.timestamp};if(point.accuracy>60){distance.textContent='GPS accuracy is low. Waiting for a clearer fix…';return}if(previous){const segment=gpsDistanceKm(previous,point),seconds=Math.max(1,(point.time-previous.time)/1000);if(segment<0.012||segment/seconds>0.035)return;totalKm+=segment}previous=point;distance.textContent=`Tracking · ${totalKm.toFixed(2)} km · GPS accuracy ±${Math.round(point.accuracy)} m`},error=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);distance.textContent=error.code===1?'Location permission denied.':'GPS signal unavailable.'},{enableHighAccuracy:true,maximumAge:0,timeout:15000});
 }
@@ -569,7 +573,7 @@ document.querySelector('#tripForm').onsubmit=async e=>{e.preventDefault();
       let data;
       if(navigator.onLine){
         const connectors=await autoRouteConnectors(legOrigin,legDestination,network,selectedMode);
-        try{const response=await fetch('/api/journeys/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...routeInput,autoRouteConnectors:connectors})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Route search failed.');data=payload}catch(error){const searchJourneys=await localPlannerPromise;if(!searchJourneys)throw error;data=searchJourneys(routeInput,network,fares.rules,{accessRadiusKm:1.5,maxRides:3})}
+        try{const response=await fetch(apiUrl('/api/journeys/search'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...routeInput,autoRouteConnectors:connectors})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Route search failed.');data=payload}catch(error){const searchJourneys=await localPlannerPromise;if(!searchJourneys)throw error;data=searchJourneys(routeInput,network,fares.rules,{accessRadiusKm:1.5,maxRides:3})}
       }else{const searchJourneys=await localPlannerPromise;if(!searchJourneys)throw new Error('Offline trip planner is not available yet. Reconnect once and reload Wer2Go.');data=searchJourneys(routeInput,network,fares.rules,{accessRadiusKm:1.5,maxRides:3})}
       legResults.push({origin:legOrigin,destination:legDestination,data});
     }
@@ -579,7 +583,7 @@ document.querySelector('#tripForm').onsubmit=async e=>{e.preventDefault();
 document.querySelector('#locateMap').onclick=locate;
 async function locate(){try{const place=await getCurrentLocationPlace();map.flyTo([place.lat,place.lon],16);if(currentMarker)map.removeLayer(currentMarker);currentMarker=L.circleMarker([place.lat,place.lon],{radius:8,color:'#fff',weight:3,fillColor:'#4285f4',fillOpacity:1}).addTo(map).bindPopup('Your location')}catch(error){toast(error.message)}}
 document.querySelector('#zoomIn')?.addEventListener('click',()=>map.zoomIn());document.querySelector('#zoomOut')?.addEventListener('click',()=>map.zoomOut());
-document.querySelectorAll('.nav-item').forEach(button=>button.onclick=async()=>{document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===button));if(button.dataset.tab==='history'){toast('Trip history is not available yet.');return}if(button.dataset.tab==='matrix'){try{const data=await fetch('/api/fares').then(r=>r.json());result.innerHTML=data.rules?.length?'<strong>Current published fare guides</strong>'+data.rules.map(r=>{const file=r.vehicleCategory==='traditional-jeepney'?'Traditional-PUJ.pdf':r.vehicleCategory==='modernized-jeepney'?'Modern-PUJ.pdf':null;return`<div class="candidate-terminal"><span><b>${safe(r.vehicleCategory)} · ${safe(r.geographicArea)}</b><small>First 4 km ₱${safe(r.minimumFare)} · succeeding km ₱${safe(r.succeedingDistanceRate)} · student, senior, and PWD fares: 20% discount · nearest ₱0.25 · effective ${safe(r.effectiveFrom)}</small><small>${file?`<a href="/public/fare-guides/${file}" target="_blank" rel="noreferrer">View source fare matrix</a>`:safe(r.sourceReference)}</small></span></div>`}).join(''):'<strong>No current fare rules published</strong><p class="subtle">Fare details appear when official or locally verified rules are approved.</p>'}catch{toast('Fare guide is unavailable right now.')}}});
+document.querySelectorAll('.nav-item').forEach(button=>button.onclick=async()=>{document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===button));if(button.dataset.tab==='history'){toast('Trip history is not available yet.');return}if(button.dataset.tab==='matrix'){try{const data=await fetch(apiUrl('/api/fares')).then(r=>r.json());result.innerHTML=data.rules?.length?'<strong>Current published fare guides</strong>'+data.rules.map(r=>{const file=r.vehicleCategory==='traditional-jeepney'?'Traditional-PUJ.pdf':r.vehicleCategory==='modernized-jeepney'?'Modern-PUJ.pdf':null;return`<div class="candidate-terminal"><span><b>${safe(r.vehicleCategory)} · ${safe(r.geographicArea)}</b><small>First 4 km ₱${safe(r.minimumFare)} · succeeding km ₱${safe(r.succeedingDistanceRate)} · student, senior, and PWD fares: 20% discount · nearest ₱0.25 · effective ${safe(r.effectiveFrom)}</small><small>${file?`<a href="/public/fare-guides/${file}" target="_blank" rel="noreferrer">View source fare matrix</a>`:safe(r.sourceReference)}</small></span></div>`}).join(''):'<strong>No current fare rules published</strong><p class="subtle">Fare details appear when official or locally verified rules are approved.</p>'}catch{toast('Fare guide is unavailable right now.')}}});
 const themeToggle=document.querySelector('#themeToggle');
 function updateThemeToggle(){
   const dark=document.body.classList.contains('dark');
