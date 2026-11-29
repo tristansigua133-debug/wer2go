@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="description" content="Plan public transport trips across Pampanga."><link rel="manifest" href="/public/manifest.webmanifest"><link rel="icon" href="/public/assets/wer2go-icon.svg" type="image/svg+xml"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>Wer2Go · Routes and terminals</title><link rel="stylesheet" href="/public/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="/public/commute.css?v=guided-map-1"><link rel="stylesheet" href="/public/fare.css?v=2"></head>
+<body>
+  <div class="app-shell">
+    <header class="topbar"><a class="brand" href="/"><span class="brand-mark">w</span><span class="brand-name">wer<span>2</span>go</span><i class="online-dot" aria-label="Online"></i></a><div class="header-actions"><a class="header-button" href="/admin" aria-label="Open administrator tools" title="Administrator tools">⚙</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">Dark</button></div></header>
+    <main class="planner">
+      <section class="map-area" aria-label="Map"><div id="map"></div><div class="map-top-controls"><button id="locateMap" class="map-control" title="Show my location" aria-label="Show my location">◎</button><button id="fullscreenMap" class="map-control" title="View map fullscreen" aria-label="View map fullscreen">⛶</button></div><div id="routeLegend" class="route-legend" hidden><span><i class="legend-board"></i>Board</span><span><i class="legend-transfer"></i>Transfer</span><span><i class="legend-alight"></i>Get off</span></div><section id="tripNavigationGuide" class="trip-navigation-guide" aria-live="polite" hidden><div class="trip-guide-copy"><small id="tripGuideProgress"></small><strong id="tripGuideTitle"></strong><span id="tripGuideDescription"></span></div><div class="trip-guide-actions"><button type="button" id="tripGuidePrevious">Previous</button><button type="button" id="tripGuideNext">Next</button></div></section><div class="map-attribution">© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noreferrer">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div></section>
+      <section class="trip-sheet" aria-label="Plan a trip"><div class="sheet-scroll">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
+        <div class="trip-heading"><div><p class="eyebrow">PAMPANGA · CENTRAL LUZON</p><h1>Where are you headed?</h1><p class="subtle">Find the terminals and rides that connect your trip.</p></div></div>
+        <form id="tripForm">
+          <div class="location-stack">
+            <div class="route-symbols"><span class="origin-dot"></span><span class="route-dash"></span><span class="destination-pin">◆</span></div>
+            <div class="location-field destination-field"><span>FROM</span><button type="button" id="openOriginPicker" class="destination-picker-trigger" aria-haspopup="dialog" aria-controls="destinationPicker" aria-expanded="false"><span id="originLabel">Choose starting point</span><b aria-hidden="true">⌖</b></button><input id="origin" type="hidden"><button type="button" class="clear" data-clear="origin" aria-label="Clear starting point">×</button></div>
+            <button type="button" class="swap" id="swap" aria-label="Swap locations">↕</button>
+            <div class="location-field destination-field"><span>TO</span><button type="button" id="openDestinationPicker" class="destination-picker-trigger" aria-haspopup="dialog" aria-controls="destinationPicker" aria-expanded="false"><span id="destinationLabel">Where do you want to go?</span><b aria-hidden="true">⌖</b></button><input id="destination" type="hidden"><button type="button" class="clear" data-clear="destination" aria-label="Clear destination">×</button></div>
+          </div>
+          <div id="additionalDestinations" class="additional-destinations"></div>
+          <button type="button" id="addDestination" class="add-destination">＋ Add destination</button>
+          <label class="fare-category-picker" for="passengerCategory"><span>PASSENGER FARE</span><select id="passengerCategory"><option value="regular">Regular</option><option value="student">Student (20% discount)</option><option value="senior">Senior (20% discount)</option><option value="pwd">PWD (20% discount)</option></select></label>
+          <label class="fare-category-picker" for="routePreference"><span>ROUTE PRIORITY</span><select id="routePreference"><option value="recommended">Recommended route</option><option value="fastest">Fastest route · fewer ride changes</option><option value="fare">Lowest fare</option></select></label>
+          <button type="submit" class="search-button"><span>Find routes</span><b>→</b></button>
+        </form>
+        <section id="result" class="result-card"><div class="result-icon">⌁</div><div><strong>Ready when you are</strong><p>Choose your start and destination to see available route information.</p></div></section>
+      </div></section>
+      <section id="routeResultsPanel" class="route-results-panel" aria-label="Available routes" hidden>
+        <div class="route-results-header"><button type="button" id="backToPlanner" class="picker-back" aria-label="Back to trip planner">←</button><div class="trip-heading-copy"><p class="eyebrow">AVAILABLE ROUTES</p><h1>Trip details</h1><p id="routeResultsSummary" class="subtle"></p></div><button type="button" id="startTripWalkthrough" class="walkthrough-button" aria-label="Start trip walkthrough" disabled>Walkthrough</button></div>
+        <div id="journeyResults" class="result-card journey-results" aria-live="polite"></div>
+      </section>
+    </main>
+    <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-tab="tracking"><span class="nav-icon">●</span><span>Plan</span></button><a class="nav-item" href="/fare-guide"><span class="nav-icon">▦</span><span>Fare guide</span></a></nav>
+  </div>
+  <section id="destinationPicker" class="destination-picker" role="dialog" aria-modal="true" aria-label="Choose trip location" aria-hidden="true" hidden>
+    <header class="destination-picker-header"><button type="button" id="closeDestinationPicker" class="picker-back" aria-label="Back to trip planner">←</button><form id="destinationSearchForm" class="destination-search"><input id="destinationSearch" type="search" placeholder="Search for a place" autocomplete="off" aria-label="Search for a place" aria-autocomplete="list" aria-controls="destinationSearchResults"><button type="submit" aria-label="Search">⌕</button></form></header>
+    <div class="destination-picker-map-wrap"><div id="destinationPickerMap"></div><div class="picker-center-pin" aria-hidden="true"><span></span></div><button type="button" id="pickerLocateMe" class="picker-locate-me" aria-label="Use my current location" title="Use my current location">➤</button><div id="destinationSearchResults" class="destination-search-results" role="listbox" hidden></div><div class="picker-map-attribution">© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noreferrer">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div></div>
+    <footer class="destination-picker-footer"><div class="picker-location"><strong id="pickerLocationName">Tap the map or move it to set your location</strong><span id="pickerCoordinates">Tap the map or move it until the pin points to your location.</span></div><button type="button" id="confirmDestination" class="confirm-destination">Confirm location</button></footer>
+  </section>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/public/vendor/leaflet/leaflet.js"></script><script src="/public/vendor/pmtiles.js"></script><script src="/public/vendor/protomaps-leaflet.js"></script><script src="/public/commute.js?v=offline-pampanga-tiles-1"></script>
+</body></html>

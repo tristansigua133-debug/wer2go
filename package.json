@@ -1,0 +1,24 @@
+{
+  "name": "wer2go-fare-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "offline:package": "node scripts/build-offline-package.js",
+    "android:sync": "npm run offline:package && node scripts/prepare-android-web.js && npx cap sync android",
+    "android:build": "powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.10",
+    "@capacitor/cli": "^7.6.10",
+    "@capacitor/core": "^7.6.10",
+    "better-sqlite3": "^12.8.0",
+    "leaflet": "^1.9.4",
+    "protomaps-leaflet": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

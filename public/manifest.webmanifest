@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Wer2Go Commuter Planner",
+  "short_name": "Wer2Go",
+  "description": "Plan trips across Pampanga using verified transport routes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8ff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/public/assets/wer2go-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

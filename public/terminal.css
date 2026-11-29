@@ -1,0 +1,8 @@
+.saved-terminals-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.saved-terminals-heading .network-form-title{margin:16px 0}
+.terminal-group{margin-top:18px}
+.terminal-group-title{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #e4e9e5;color:#2d4b3b;font-size:15px}
+.terminal-group-title span{color:#87938c;font-size:12px;font-weight:400}
+.terminal-review-dialog #terminalPickerMap{height:340px;margin:8px 0 14px}
+.terminal-review-dialog .map-help{font-size:12px}
+.terminal-route-only[hidden]{display:none!important}

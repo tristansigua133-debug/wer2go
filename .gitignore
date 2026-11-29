@@ -1,0 +1,13 @@
+data/
+uploads/
+.env
+.tooling/
+node_modules/
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+public/offline/offline-package.json
+dist/
+android-web/
